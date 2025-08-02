@@ -5,9 +5,29 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import { ChevronRight, Brain, MapPin, Calendar, Euro, Users, Home, Car, Train, Plane, Bus } from 'lucide-react'
 
+// 定义表单数据的类型
+interface FormData {
+  country: string;
+  days: number;
+  startDate: string;
+  budget: number;
+  travelStyle: string[];
+  accommodation: string;
+  transportation: string;
+  workExchange: boolean;
+  skills: string[];
+  workExchangeDuration: number;
+  localExperiences: boolean;
+  interests: string[];
+  groupSize: string;
+}
+
+// 定义数组字段的类型
+type ArrayFields = 'travelStyle' | 'skills' | 'interests';
+
 export default function AIPlannerPage() {
   const [currentStep, setCurrentStep] = useState(1)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     country: '',
     days: 7,
     startDate: '',
@@ -64,17 +84,18 @@ export default function AIPlannerPage() {
     { id: 'crafts', label: '手工艺', description: '传统工艺、DIY体验' }
   ]
 
-  const handleInputChange = (field: string, value: any) => {
+  const handleInputChange = (field: keyof FormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  const handleMultiSelect = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: prev[field as keyof typeof prev].includes(value)
-        ? (prev[field as keyof typeof prev] as string[]).filter(item => item !== value)
-        : [...(prev[field as keyof typeof prev] as string[]), value]
-    }))
+  const handleMultiSelect = (field: ArrayFields, value: string) => {
+    setFormData(prev => {
+      const currentArray = prev[field] as string[];
+      const newArray = currentArray.includes(value)
+        ? currentArray.filter(item => item !== value)
+        : [...currentArray, value];
+      return { ...prev, [field]: newArray };
+    })
   }
 
   const nextStep = () => {
@@ -164,15 +185,19 @@ export default function AIPlannerPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">旅行天数: {formData.days}天</label>
-                  <input 
-                    type="range" 
-                    min="3" 
-                    max="30" 
+                  <label className="block text-sm font-medium mb-2">旅行天数</label>
+                  <select 
+                    className="input"
                     value={formData.days}
                     onChange={(e) => handleInputChange('days', parseInt(e.target.value))}
-                    className="w-full"
-                  />
+                  >
+                    <option value={3}>3天</option>
+                    <option value={5}>5天</option>
+                    <option value={7}>7天</option>
+                    <option value={10}>10天</option>
+                    <option value={14}>14天</option>
+                    <option value={21}>21天</option>
+                  </select>
                 </div>
 
                 <div>
@@ -186,23 +211,19 @@ export default function AIPlannerPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">预算范围: €{formData.budget}</label>
-                  <input 
-                    type="range" 
-                    min="500" 
-                    max="5000" 
-                    step="100"
+                  <label className="block text-sm font-medium mb-2">预算范围 (欧元)</label>
+                  <select 
+                    className="input"
                     value={formData.budget}
                     onChange={(e) => handleInputChange('budget', parseInt(e.target.value))}
-                    className="w-full"
-                  />
+                  >
+                    <option value={1000}>€1000以下</option>
+                    <option value={2000}>€1000-2000</option>
+                    <option value={3000}>€2000-3000</option>
+                    <option value={5000}>€3000-5000</option>
+                    <option value={10000}>€5000以上</option>
+                  </select>
                 </div>
-              </div>
-
-              <div className="flex justify-end mt-8">
-                <button onClick={nextStep} className="btn-primary">
-                  下一步
-                </button>
               </div>
             </div>
           )}
@@ -215,21 +236,21 @@ export default function AIPlannerPage() {
               
               <div className="space-y-8">
                 <div>
-                  <label className="block text-sm font-medium mb-4">旅行风格</label>
+                  <label className="block text-sm font-medium mb-4">旅行风格 (可多选)</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {travelStyles.map((style) => (
-                      <label key={style.id} className="flex items-start space-x-3 cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={formData.travelStyle.includes(style.id)}
-                          onChange={() => handleMultiSelect('travelStyle', style.id)}
-                          className="mt-1"
-                        />
-                        <div>
-                          <div className="font-medium">{style.label}</div>
-                          <div className="text-sm text-text-secondary">{style.description}</div>
-                        </div>
-                      </label>
+                      <div 
+                        key={style.id}
+                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                          formData.travelStyle.includes(style.id)
+                            ? 'border-primary-500 bg-primary-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => handleMultiSelect('travelStyle', style.id)}
+                      >
+                        <div className="font-medium">{style.label}</div>
+                        <div className="text-sm text-text-secondary">{style.description}</div>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -238,19 +259,18 @@ export default function AIPlannerPage() {
                   <label className="block text-sm font-medium mb-4">住宿偏好</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {accommodationOptions.map((option) => (
-                      <label key={option.id} className="flex items-start space-x-3 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name="accommodation"
-                          checked={formData.accommodation === option.id}
-                          onChange={() => handleInputChange('accommodation', option.id)}
-                          className="mt-1"
-                        />
-                        <div>
-                          <div className="font-medium">{option.label}</div>
-                          <div className="text-sm text-text-secondary">{option.description}</div>
-                        </div>
-                      </label>
+                      <div 
+                        key={option.id}
+                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                          formData.accommodation === option.id
+                            ? 'border-primary-500 bg-primary-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => handleInputChange('accommodation', option.id)}
+                      >
+                        <div className="font-medium">{option.label}</div>
+                        <div className="text-sm text-text-secondary">{option.description}</div>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -259,31 +279,21 @@ export default function AIPlannerPage() {
                   <label className="block text-sm font-medium mb-4">交通方式</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {transportationOptions.map((option) => (
-                      <label key={option.id} className="flex items-start space-x-3 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name="transportation"
-                          checked={formData.transportation === option.id}
-                          onChange={() => handleInputChange('transportation', option.id)}
-                          className="mt-1"
-                        />
-                        <div>
-                          <div className="font-medium">{option.label}</div>
-                          <div className="text-sm text-text-secondary">{option.description}</div>
-                        </div>
-                      </label>
+                      <div 
+                        key={option.id}
+                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                          formData.transportation === option.id
+                            ? 'border-primary-500 bg-primary-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => handleInputChange('transportation', option.id)}
+                      >
+                        <div className="font-medium">{option.label}</div>
+                        <div className="text-sm text-text-secondary">{option.description}</div>
+                      </div>
                     ))}
                   </div>
                 </div>
-              </div>
-
-              <div className="flex justify-between mt-8">
-                <button onClick={prevStep} className="btn-outline">
-                  上一步
-                </button>
-                <button onClick={nextStep} className="btn-primary">
-                  下一步
-                </button>
               </div>
             </div>
           )}
@@ -291,63 +301,60 @@ export default function AIPlannerPage() {
           {/* Step 3: Work Exchange Preferences */}
           {currentStep === 3 && (
             <div className="card">
-              <h2 className="text-2xl font-display font-bold mb-6">🏡 第三步：换宿偏好（可选）</h2>
+              <h2 className="text-2xl font-display font-bold mb-6">🏡 第三步：换宿偏好 (可选)</h2>
               <p className="text-text-secondary mb-6">如果你想体验换宿，告诉我们你的技能和偏好</p>
               
               <div className="space-y-6">
-                <label className="flex items-center space-x-3 cursor-pointer">
+                <div className="flex items-center space-x-4">
                   <input 
                     type="checkbox" 
+                    id="workExchange"
                     checked={formData.workExchange}
                     onChange={(e) => handleInputChange('workExchange', e.target.checked)}
+                    className="w-4 h-4 text-primary-500"
                   />
-                  <span className="font-medium">我想体验换宿</span>
-                </label>
+                  <label htmlFor="workExchange" className="text-sm font-medium">
+                    我想体验换宿
+                  </label>
+                </div>
 
                 {formData.workExchange && (
                   <>
                     <div>
-                      <label className="block text-sm font-medium mb-4">技能</label>
+                      <label className="block text-sm font-medium mb-4">你的技能 (可多选)</label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {skills.map((skill) => (
-                          <label key={skill.id} className="flex items-start space-x-3 cursor-pointer">
-                            <input 
-                              type="checkbox" 
-                              checked={formData.skills.includes(skill.id)}
-                              onChange={() => handleMultiSelect('skills', skill.id)}
-                              className="mt-1"
-                            />
-                            <div>
-                              <div className="font-medium">{skill.label}</div>
-                              <div className="text-sm text-text-secondary">{skill.description}</div>
-                            </div>
-                          </label>
+                          <div 
+                            key={skill.id}
+                            className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                              formData.skills.includes(skill.id)
+                                ? 'border-primary-500 bg-primary-50'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            onClick={() => handleMultiSelect('skills', skill.id)}
+                          >
+                            <div className="font-medium">{skill.label}</div>
+                            <div className="text-sm text-text-secondary">{skill.description}</div>
+                          </div>
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-2">换宿时长: {formData.workExchangeDuration}周</label>
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="30" 
+                      <label className="block text-sm font-medium mb-2">换宿时长 (周)</label>
+                      <select 
+                        className="input"
                         value={formData.workExchangeDuration}
                         onChange={(e) => handleInputChange('workExchangeDuration', parseInt(e.target.value))}
-                        className="w-full"
-                      />
+                      >
+                        <option value={1}>1周</option>
+                        <option value={2}>2周</option>
+                        <option value={3}>3周</option>
+                        <option value={4}>4周</option>
+                      </select>
                     </div>
                   </>
                 )}
-              </div>
-
-              <div className="flex justify-between mt-8">
-                <button onClick={prevStep} className="btn-outline">
-                  上一步
-                </button>
-                <button onClick={nextStep} className="btn-primary">
-                  下一步
-                </button>
               </div>
             </div>
           )}
@@ -355,94 +362,94 @@ export default function AIPlannerPage() {
           {/* Step 4: Local Experiences */}
           {currentStep === 4 && (
             <div className="card">
-              <h2 className="text-2xl font-display font-bold mb-6">🎭 第四步：体验团偏好（可选）</h2>
+              <h2 className="text-2xl font-display font-bold mb-6">🎭 第四步：体验团偏好 (可选)</h2>
               <p className="text-text-secondary mb-6">选择你感兴趣的本地体验活动</p>
               
               <div className="space-y-6">
-                <label className="flex items-center space-x-3 cursor-pointer">
+                <div className="flex items-center space-x-4">
                   <input 
                     type="checkbox" 
+                    id="localExperiences"
                     checked={formData.localExperiences}
                     onChange={(e) => handleInputChange('localExperiences', e.target.checked)}
+                    className="w-4 h-4 text-primary-500"
                   />
-                  <span className="font-medium">我想参加本地体验团</span>
-                </label>
+                  <label htmlFor="localExperiences" className="text-sm font-medium">
+                    我想参加本地体验团
+                  </label>
+                </div>
 
                 {formData.localExperiences && (
                   <>
                     <div>
-                      <label className="block text-sm font-medium mb-4">兴趣</label>
+                      <label className="block text-sm font-medium mb-4">兴趣领域 (可多选)</label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {interests.map((interest) => (
-                          <label key={interest.id} className="flex items-start space-x-3 cursor-pointer">
-                            <input 
-                              type="checkbox" 
-                              checked={formData.interests.includes(interest.id)}
-                              onChange={() => handleMultiSelect('interests', interest.id)}
-                              className="mt-1"
-                            />
-                            <div>
-                              <div className="font-medium">{interest.label}</div>
-                              <div className="text-sm text-text-secondary">{interest.description}</div>
-                            </div>
-                          </label>
+                          <div 
+                            key={interest.id}
+                            className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                              formData.interests.includes(interest.id)
+                                ? 'border-primary-500 bg-primary-50'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            onClick={() => handleMultiSelect('interests', interest.id)}
+                          >
+                            <div className="font-medium">{interest.label}</div>
+                            <div className="text-sm text-text-secondary">{interest.description}</div>
+                          </div>
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-4">团组大小</label>
-                      <div className="space-y-2">
-                        {[
-                          { id: 'small', label: '小团（2-6人）' },
-                          { id: 'large', label: '大团（7-15人）' },
-                          { id: 'any', label: '不限' }
-                        ].map((option) => (
-                          <label key={option.id} className="flex items-center space-x-3 cursor-pointer">
-                            <input 
-                              type="radio" 
-                              name="groupSize"
-                              checked={formData.groupSize === option.id}
-                              onChange={() => handleInputChange('groupSize', option.id)}
-                            />
-                            <span>{option.label}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <label className="block text-sm font-medium mb-2">团队规模</label>
+                      <select 
+                        className="input"
+                        value={formData.groupSize}
+                        onChange={(e) => handleInputChange('groupSize', e.target.value)}
+                      >
+                        <option value="">选择团队规模</option>
+                        <option value="solo">独自旅行</option>
+                        <option value="couple">情侣/朋友</option>
+                        <option value="family">家庭旅行</option>
+                        <option value="group">小团体 (4-8人)</option>
+                      </select>
                     </div>
                   </>
                 )}
               </div>
-
-              <div className="flex justify-between mt-8">
-                <button onClick={prevStep} className="btn-outline">
-                  上一步
-                </button>
-                <button onClick={generateItinerary} className="btn-primary">
-                  生成我的专属行程
-                </button>
-              </div>
             </div>
           )}
-        </div>
-      </section>
 
-      {/* Alternative Input */}
-      <section className="section-padding bg-surface-secondary">
-        <div className="container-max max-w-4xl mx-auto">
-          <div className="card">
-            <h2 className="text-2xl font-display font-bold mb-6">💡 或者，直接告诉我你的想法</h2>
-            <p className="text-text-secondary mb-6">用自然语言描述你的旅行需求，AI会为你定制专属方案</p>
+          {/* Navigation Buttons */}
+          <div className="flex justify-between mt-8">
+            <button 
+              onClick={prevStep}
+              disabled={currentStep === 1}
+              className={`px-6 py-3 rounded-lg font-medium transition-colors ${
+                currentStep === 1
+                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              上一步
+            </button>
             
-            <div className="space-y-4">
-              <textarea 
-                className="input h-32 resize-none"
-                placeholder="我想在意大利待两周，喜欢艺术和美食，预算3000欧，想体验换宿"
-              />
-              <button className="btn-primary">
-                开始对话
+            {currentStep < 4 ? (
+              <button 
+                onClick={nextStep}
+                className="px-6 py-3 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 transition-colors"
+              >
+                下一步
               </button>
-            </div>
+            ) : (
+              <button 
+                onClick={generateItinerary}
+                className="px-6 py-3 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 transition-colors"
+              >
+                🚀 生成专属行程
+              </button>
+            )}
           </div>
         </div>
       </section>
